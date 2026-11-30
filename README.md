@@ -1,4 +1,8 @@
-# Bila Symbol-to-Signal (release candidate)
+# Bila Symbol-to-Signal — RC4 (release candidate)
+
+**Long Ngo · MIT for new Bila Signal IR contributions** · [Project website](https://xulytiengviet.github.io/Tokenizer/) · [Public benchmark](s2s/BENCHMARK.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Frozen dependencies, offline build preparation, native SEA-G2P and B27 integration. RC4 CI passed on three platforms ([run 46350596252](https://github.com/xulytiengviet/Tokenizer/actions/runs/46350596252)). Stable remains blocked on independent linguistic and security review and B27 distribution rights.
 
 New additive phoneme-preserving IR and reference modem: [specification and tests](s2s/README.md). Existing Symato and RWKV remain unchanged. CI gate required before stable claims.
 

@@ -89,6 +89,11 @@ jobs:
           SEA_LOCAL_BUILD: '1'
         run: python s2s/tone_eval.py sea-assets evidence/tone.json
       - run: python s2s/supply_audit.py evidence/b27-metadata.json evidence/sea-metadata.json evidence/B27.Cargo.lock evidence
+      - name: Public Vietnamese IPA exploratory benchmark
+        if: runner.os == 'Linux'
+        env:
+          SEA_LOCAL_BUILD: '1'
+        run: python s2s/public_benchmark.py sea-assets evidence/uts-benchmark.json
       - name: Inventory native artifact hashes
         run: python s2s/native_inventory.py upstream-b27/native-rust/target/release/${{ matrix.exe }} sea-assets evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
