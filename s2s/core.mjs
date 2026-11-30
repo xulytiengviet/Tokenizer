@@ -12,11 +12,11 @@ const sha=b=>createHash('sha256').update(b).digest();
 const bytes=s=>{check(typeof s==='string','string required'); const b=Buffer.from(s,'utf8');check(b.toString('utf8')===s,'invalid Unicode scalar');return b};
 const utf8=b=>{const s=Buffer.from(b).toString('utf8');check(Buffer.from(s).equals(Buffer.from(b)),'invalid UTF-8');return s};
 const exact=(o,keys)=>{check(o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===keys.slice().sort().join('|'),'invalid fields')};
-const str=(s,n=LIMIT,empty=false)=>{check(bytes(s).length<=n&&(empty||s.trim().length>0),'invalid string length')};
+const str=(s,n=LIMIT,empty=false)=>{check(typeof s==='string'&&s.length<=n,'invalid string length');check(bytes(s).length<=n&&(empty||s.trim().length>0),'invalid string length')};
 export function pack27(b){check(b instanceof Uint8Array&&b.length<=LIMIT+41,'byte input/limit');return Array.from(b,x=>ALPHABET[Math.floor(x/27)]+ALPHABET[x%27]).join('')}
 export function unpack27(s){check(typeof s==='string'&&s.length%2===0&&s.length<=2*(LIMIT+41),'invalid Base27 length');const out=Buffer.alloc(s.length/2);for(let i=0;i<s.length;i+=2){const a=ALPHABET.indexOf(s[i]),b=ALPHABET.indexOf(s[i+1]);check(a>=0&&b>=0&&27*a+b<=255,'invalid Base27 digit');out[i/2]=27*a+b}return out}
 export function toTrits(s){check(typeof s==='string'&&s.length<=2*(LIMIT+41),'symbol limit');return Array.from(s,c=>{const n=ALPHABET.indexOf(c);check(n>=0,'invalid symbol');return [Math.floor(n/9)-1,Math.floor(n/3)%3-1,n%3-1]})}
-export function fromTrits(a){check(Array.isArray(a)&&a.length<=2*(LIMIT+41),'trit limit');return a.map(t=>{check(Array.isArray(t)&&t.length===3&&t.every(x=>[-1,0,1].includes(x))&&Object.keys(t).length===3,'invalid trit');return ALPHABET[13+9*t[0]+3*t[1]+t[2]]}).join('')}
+export function fromTrits(a){check(Array.isArray(a)&&a.length<=2*(LIMIT+41),'trit limit');return Array.from(a,t=>{check(Array.isArray(t)&&t.length===3&&[0,1,2].every(i=>Object.hasOwn(t,i)&&[-1,0,1].includes(t[i])),'invalid trit');return ALPHABET[13+9*t[0]+3*t[1]+t[2]]}).join('')}
 export function ring108(p,s){check(Number.isInteger(p)&&p>=0&&p<4&&Number.isInteger(s)&&s>=0&&s<27,'ring domain');return (81*p+28*s)%108}
 export function unring108(k){check(Number.isInteger(k)&&k>=0&&k<108,'ring domain');return [k%4,k%27]}
 // Explicit ordered fields; no floating point or unversioned metadata on wire.
@@ -37,7 +37,10 @@ export function deserialize(b){check(b instanceof Uint8Array&&b.length<=LIMIT,'I
 export async function compile(source,{phoneticIR,phonemize,version}={}){
  str(source,8192);check(typeof phoneticIR==='function'&&typeof phonemize==='function','real UPI and G2P adapters required');
  const cqn=source.normalize('NFC');
- const u=await phoneticIR(cqn,{input:'cqn',phonemize,dialect:'unspecified'});
+ let calls=0, phones;
+ const verified=async text=>{check(++calls===1&&text===cqn,'G2P input mismatch');phones=await phonemize(text);str(phones,32768);return phones};
+ const u=await phoneticIR(cqn,{input:'cqn',phonemize:verified,dialect:'unspecified'});
+ check(calls===1&&typeof phones==='string'&&u?.phonemes===phones,'G2P output mismatch');
  check(u?.schema==='bila.upi.v1'&&u.cqn===cqn&&u.language==='vi'&&u.transport==='utf8-byte-pair-v1','invalid UPI');
  check(u.base27===pack27(bytes(u.phonemes)),'UPI phoneme transport mismatch');
  const ir={schema:SCHEMA,language:'vi',source,cqn,cvss:u.cvss,phonemes:u.phonemes,engine:{id:'sea-g2p',version,revision:UPI_REV,dialect:'unspecified'},transport:'upi-space-az/utf8-byte-pair-v1'};
@@ -45,8 +48,9 @@ export async function compile(source,{phoneticIR,phonemize,version}={}){
 }
 // Wire: S2S1 | u8 codec | u32 payload length | SHA256(header + payload) | payload.
 // Codec 0 canonical JSON; codec 1 B27N archive. No implicit decoder or fallback.
-export function encodeFrame(ir,{b27}={}){const raw=serialize(ir);const p=b27?b27.compress(raw):raw;check(Buffer.isBuffer(p)&&p.length<=LIMIT,'payload limit');const h=Buffer.alloc(9);h.write('S2S1');h[4]=b27?1:0;h.writeUInt32BE(p.length,5);return Buffer.concat([h,sha(Buffer.concat([h,p])),p])}
-export function decodeFrame(b,{b27}={}){check(b instanceof Uint8Array&&b.length>=41&&b.length<=LIMIT+41,'frame limit');b=Buffer.from(b);check(b.subarray(0,4).toString()==='S2S1'&&[0,1].includes(b[4]),'frame header');check(b.readUInt32BE(5)===b.length-41,'frame length');const p=b.subarray(41);check(timingSafeEqual(b.subarray(9,41),sha(Buffer.concat([b.subarray(0,9),p]))),'frame integrity');if(b[4]===1){check(b27,'B27 adapter required');return deserialize(b27.decompress(p))}return deserialize(p)}
+function checkArchive(p,raw){check(Buffer.isBuffer(p)&&p.length>=41&&p.length<=LIMIT&&p.subarray(0,4).toString()==='B27N'&&p[4]<=9&&p.readUInt32BE(5)<=LIMIT,'invalid B27N');if(raw!==undefined){check(raw instanceof Uint8Array&&raw.length===p.readUInt32BE(5)&&timingSafeEqual(p.subarray(9,41),sha(raw)),'B27N integrity')}}
+export function encodeFrame(ir,{b27}={}){const raw=serialize(ir);const p=b27?b27.compress(Buffer.from(raw)):raw;check(Buffer.isBuffer(p)&&p.length<=LIMIT,'payload limit');if(b27)checkArchive(p,raw);const h=Buffer.alloc(9);h.write('S2S1');h[4]=b27?1:0;h.writeUInt32BE(p.length,5);return Buffer.concat([h,sha(Buffer.concat([h,p])),p])}
+export function decodeFrame(b,{b27}={}){check(b instanceof Uint8Array&&b.length>=41&&b.length<=LIMIT+41,'frame limit');b=Buffer.from(b);check(b.subarray(0,4).toString()==='S2S1'&&[0,1].includes(b[4]),'frame header');check(b.readUInt32BE(5)===b.length-41,'frame length');const p=b.subarray(41);check(timingSafeEqual(b.subarray(9,41),sha(Buffer.concat([b.subarray(0,9),p]))),'frame integrity');if(b[4]===1){check(b27,'B27 adapter required');checkArchive(p);const raw=b27.decompress(Buffer.from(p));checkArchive(p,raw);return deserialize(raw)}return deserialize(p)}
 export function encodeSymbols(ir,options){return pack27(encodeFrame(ir,options))}
 export function decodeSymbols(s,options){return decodeFrame(unpack27(s),options)}
 // Aligned reference modem: 24 kHz, 480 samples/symbol, 700+50*n Hz.

@@ -1,4 +1,6 @@
-# Bila Signal IR 1.0 — release candidate
+# Bila Signal IR 1.0 — release candidate 2
+
+See [Stable acceptance](STABLE_GATE.md) for mandatory release criteria and current limitations.
 Vietnamese syllable/phoneme preservation, not speech recognition. Existing Symato files and model checkpoints remain unchanged. UPI is the phonemization frontend; B27N is optional lossless archive compression. Pin upstream revisions in core and CI. No copied upstream code or weights.
  
 ## Contract
