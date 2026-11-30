@@ -1,3 +1,9 @@
+# Bila Symbol-to-Signal (release candidate)
+
+New additive phoneme-preserving IR and reference modem: [specification and tests](s2s/README.md). Existing Symato and RWKV remain unchanged. CI gate required before stable claims.
+
+---
+
 - Tham gia thảo luận tại https://discord.gg/NuYwhH6Kbb
 - Website chính thức https://www.symato.xyz/about-us
 

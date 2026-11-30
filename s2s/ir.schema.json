@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bila:signal:ir:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "language",
+    "source",
+    "cqn",
+    "cvss",
+    "phonemes",
+    "engine",
+    "transport"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bila.signal.ir/1.0"
+    },
+    "language": {
+      "const": "vi"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "cqn": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "cvss": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "phonemes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32768
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "revision",
+        "dialect"
+      ],
+      "properties": {
+        "id": {
+          "const": "sea-g2p"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "const": "1de2886ca46782ec6a5c9f29d0a2a4a6ed5479e6"
+        },
+        "dialect": {
+          "const": "unspecified"
+        }
+      }
+    },
+    "transport": {
+      "const": "upi-space-az/utf8-byte-pair-v1"
+    }
+  }
+}
