@@ -1,0 +1,55 @@
+name: Bila Signal IR gates
+on:
+  push:
+    branches: [main, 'feat/bila-signal-ir-v1']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test s2s/core.test.mjs
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install --only-binary=:all: sea-g2p==0.10.0
+      - uses: actions/checkout@v4
+        with:
+          repository: xulytiengviet/bila-g2p
+          ref: 1de2886ca46782ec6a5c9f29d0a2a4a6ed5479e6
+          path: upstream-upi
+      - uses: actions/checkout@v4
+        with:
+          repository: xulytiengviet/B27
+          ref: f2aa2474dfdd962ccc8841c488ec2a643bc20398
+          path: upstream-b27
+      - run: cargo build --locked --release --manifest-path upstream-b27/native-rust/Cargo.toml
+      - run: node s2s/integration.mjs
+        env:
+          UPI_DIR: upstream-upi
+          B27_EXE: upstream-b27/native-rust/target/release/b27
+  gate:
+    if: always()
+    needs: [contract, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.contract.result }}" = success && test "${{ needs.integration.result }}" = success
