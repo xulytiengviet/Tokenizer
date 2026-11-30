@@ -15,7 +15,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, node: 22, exe: b27}
           - {os: windows-2022, node: 22, exe: b27.exe}
-          - {os: macos-14, node: 22, exe: b27}
+          - {os: macos-15, node: 22, exe: b27}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -34,6 +34,10 @@ jobs:
       - run: node --test s2s/core.test.mjs s2s/stable.test.mjs
       - run: python s2s/native_gate_test.py
       - run: python s2s/sea_native.py provision sea-assets
+      - name: Real SEA-G2P native smoke
+        run: |
+          python s2s/sea_native.py version sea-assets
+          python -c "import sys; sys.stdout.buffer.write('Tôi yêu tiếng Việt'.encode('utf-8'))" | python s2s/sea_native.py phonemize sea-assets
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xulytiengviet/bila-g2p
