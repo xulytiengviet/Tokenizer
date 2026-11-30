@@ -33,11 +33,6 @@ jobs:
           python-version: '3.12'
       - run: node --test s2s/core.test.mjs s2s/stable.test.mjs
       - run: python s2s/native_gate_test.py
-      - run: python s2s/sea_native.py provision sea-assets
-      - name: Real SEA-G2P native smoke
-        run: |
-          python s2s/sea_native.py version sea-assets
-          python -c "import sys; sys.stdout.buffer.write('Tôi yêu tiếng Việt'.encode('utf-8'))" | python s2s/sea_native.py phonemize sea-assets
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xulytiengviet/bila-g2p
@@ -62,13 +57,31 @@ jobs:
           rustup toolchain install 1.85.1 --profile minimal
           cp s2s/locks/B27.Cargo.lock upstream-b27/native-rust/Cargo.lock
           cp upstream-b27/native-rust/Cargo.lock evidence/B27.Cargo.lock
-          cp upstream-sea/Cargo.lock evidence/SEA.Cargo.lock
           cargo +1.85.1 test --locked --manifest-path upstream-b27/native-rust/Cargo.toml
           cargo +1.85.1 build --locked --release --manifest-path upstream-b27/native-rust/Cargo.toml
           cargo +1.85.1 metadata --locked --format-version 1 --manifest-path upstream-b27/native-rust/Cargo.toml > evidence/b27-metadata.json
+      - name: Rebuild SEA-G2P with RustSec fixes
+        run: |
+          if test -f s2s/locks/SEA.Cargo.lock; then
+            cp s2s/locks/SEA.Cargo.lock upstream-sea/Cargo.lock
+          else
+            cargo +1.85.1 update --manifest-path upstream-sea/Cargo.toml -p crossbeam-epoch --precise 0.9.20
+            cargo +1.85.1 update --manifest-path upstream-sea/Cargo.toml -p memmap2 --precise 0.9.11
+          fi
+          cp upstream-sea/Cargo.lock evidence/SEA.Cargo.lock
+          cargo +1.85.1 build --locked --release --manifest-path upstream-sea/Cargo.toml --no-default-features --features capi
           cargo +1.85.1 metadata --locked --format-version 1 --manifest-path upstream-sea/Cargo.toml --no-default-features --features capi > evidence/sea-metadata.json
+          python s2s/prepare_patched_sea.py upstream-sea sea-assets
+          cp sea-assets/build.json evidence/SEA-build.json
+      - name: Real SEA-G2P patched native smoke
+        env:
+          SEA_LOCAL_BUILD: '1'
+        run: |
+          python s2s/sea_native.py version sea-assets
+          python -c "import sys; sys.stdout.buffer.write('Tôi yêu tiếng Việt'.encode('utf-8'))" | python s2s/sea_native.py phonemize sea-assets
       - run: node s2s/integration.mjs
         env:
+          SEA_LOCAL_BUILD: '1'
           SEA_ASSETS: sea-assets
           UPI_DIR: upstream-upi
           B27_EXE: upstream-b27/native-rust/target/release/${{ matrix.exe }}

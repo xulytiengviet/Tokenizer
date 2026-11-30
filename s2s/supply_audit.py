@@ -48,6 +48,7 @@ def main():
                 findings.append({"query":q,"vulnerabilities":r["vulns"]})
     (output/"osv.json").write_text(json.dumps({"queries":len(queries),"findings":findings},indent=2),encoding="utf-8")
     if findings:
+        print(json.dumps(findings,indent=2))
         raise SystemExit("OSV vulnerabilities require review")
 
 if __name__ == "__main__":

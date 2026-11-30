@@ -12,7 +12,7 @@ const b27=nativeB27(process.env.B27_EXE);
 const script=fileURLToPath(new URL('./sea_native.py',import.meta.url));
 const invoke=(op,input='')=>execFileSync(process.env.PYTHON||'python',[script,op,resolve(process.env.SEA_ASSETS)],{input,encoding:'utf8',timeout:30000,maxBuffer:65536});
 const version=invoke('version');
-assert.equal(version,lock.sea.version);
+if(process.env.SEA_LOCAL_BUILD==='1') assert.match(version,/^0\.11\.0\+capi1-patched\.[0-9a-f]{64}$/); else assert.equal(version,lock.sea.version);
 const tones=[], cases=[];
 for(const source of ['ma','má','mà','mả','mã','mạ','hoà','hòa','kỹ','kĩ','Tôi yêu tiếng Việt','Giá 3,5 triệu đồng','Tiếng Việt','Sáng nay team có meeting']){
  const ir=await compile(source,{phoneticIR,phonemize:async s=>invoke('phonemize',s),version});

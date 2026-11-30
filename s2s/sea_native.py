@@ -58,6 +58,15 @@ class SEA:
     def __init__(self, root):
         lib, dictionary = asset_list(platform_key())
         root = root.resolve()
+        self.version = LOCK['version']
+        if os.environ.get('SEA_LOCAL_BUILD') == '1':
+            manifest = json.loads((root / 'build.json').read_text(encoding='utf-8'))
+            lock_path = root / 'SEA.Cargo.lock'
+            lock_sha = hashlib.sha256(lock_path.read_bytes()).hexdigest()
+            if manifest['source_revision'] != LOCK['revision'] or manifest['lock_sha256'] != lock_sha or manifest['platform'] != platform_key() or manifest['library']['name'] != lib['name']:
+                raise RuntimeError('local build manifest mismatch')
+            lib = manifest['library']
+            self.version = LOCK['version'] + '-patched.' + lock_sha
         verify(root / lib["name"], lib)
         verify(root / dictionary["name"], dictionary)
         self.lib = C.CDLL(str(root / lib["name"]))
@@ -107,7 +116,7 @@ def main():
     elif op in ("phonemize", "version"):
         with SEA(root) as engine:
             if op == "version":
-                sys.stdout.write(LOCK["version"])
+                sys.stdout.write(engine.version)
             else:
                 text = sys.stdin.buffer.read(8193).decode("utf-8", "strict")
                 sys.stdout.buffer.write(engine.phonemize(text).encode("utf-8"))

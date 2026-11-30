@@ -7,3 +7,5 @@ Artifact 15346005098 SHA-256 845c9b2ada440571ed859a49599fba895e0d3f5026d429e9064
 Evidence: https://github.com/xulytiengviet/Tokenizer/actions/runs/46349285865/artifacts/15346005098
 
 Security remediation: build the pinned upstream SEA source with the fixed transitive versions, retain the new Cargo.lock and artifact digests, compare the phoneme outputs against baseline and independently annotated corpus, and rerun OSV. No claim that patched code already passed.
+
+Cross-platform baseline (run 46349404970): native SEA smoke, native B27 tests/build, 14-case integrated transport passed on Linux, Windows and macOS 15 ARM64; each security scan failed and the aggregate gate failed. New patched-source CI builds exact upstream revision with crossbeam-epoch 0.9.20 and memmap2 0.9.11, stores candidate lock and artifact hashes, reruns all tests and OSV. The local build manifest only attests consistency within the trusted CI workspace, not signed provenance. Original upstream release path retained for research comparison only; do not use in production until cleared. New patched source lock requires review and freeze. No security exception.
