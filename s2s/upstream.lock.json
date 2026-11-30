@@ -24,6 +24,10 @@
         "name": "libsea_g2p_rs-macos-aarch64.dylib",
         "sha256": "42c2560aab25184f2c3219b8c502a7cb08d1d9d3c8240fcf5fb8814ebd51d833"
       }
+    },
+    "cargoLock": {
+      "path": "s2s/locks/SEA.Cargo.lock",
+      "sha256": "7bd188bdbc7b3c98b9dd28f4926afb5c0e96aa7756800253e55b1f5697e16f4e"
     }
   },
   "upi": {
@@ -34,7 +38,11 @@
     "repository": "https://github.com/xulytiengviet/B27",
     "revision": "f2aa2474dfdd962ccc8841c488ec2a643bc20398",
     "version": "0.6.0-rc.3",
-    "cargoLock": "pending-reviewed-lock",
+    "cargoLock": {
+      "path": "s2s/locks/B27.Cargo.lock",
+      "sha256": "72247c5fe0b98ffa598b5771640f836d74f10f5735be5361d702302c49a4d781"
+    },
     "license": "NOASSERTION"
-  }
+  },
+  "rustToolchain": "1.85.1"
 }
