@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "sea": {
+    "repository": "https://github.com/pnnbao97/sea-g2p",
+    "tag": "v0.11.0",
+    "revision": "b98ca19a1365662d70b06bf4e85dd97256629f65",
+    "version": "0.11.0+capi1",
+    "abi": 1,
+    "license": "Apache-2.0",
+    "dictionary": {
+      "name": "sea_g2p.bin",
+      "sha256": "4346e690d0711ebc5231e7a42c5c88aaf6e40377e894b4617c018fd81c6f4096"
+    },
+    "platforms": {
+      "linux-x86_64": {
+        "name": "libsea_g2p_rs-linux-x86_64.so",
+        "sha256": "3eeb4ee404a20c9b7b12169275bde475730ec863e6ea4c1bbd9a9b215f33fb77"
+      },
+      "windows-x86_64": {
+        "name": "sea_g2p_rs-windows-x86_64.dll",
+        "sha256": "4be75bd0b3a1ae7101dc6005928fa19125f2df88688db3c25338ab498d04a2ae"
+      },
+      "darwin-arm64": {
+        "name": "libsea_g2p_rs-macos-aarch64.dylib",
+        "sha256": "42c2560aab25184f2c3219b8c502a7cb08d1d9d3c8240fcf5fb8814ebd51d833"
+      }
+    }
+  },
+  "upi": {
+    "repository": "https://github.com/xulytiengviet/bila-g2p",
+    "revision": "1de2886ca46782ec6a5c9f29d0a2a4a6ed5479e6"
+  },
+  "b27": {
+    "repository": "https://github.com/xulytiengviet/B27",
+    "revision": "f2aa2474dfdd962ccc8841c488ec2a643bc20398",
+    "version": "0.6.0-rc.3",
+    "cargoLock": "pending-reviewed-lock",
+    "license": "NOASSERTION"
+  }
+}
