@@ -25,3 +25,6 @@ python s2s/schema_gate.py
 Golden frame SHA-256: 9d2271d04b1ed8359e333855aea47d52386a49b75e633672e03748d85c420fad. Fixture is synthetic and cannot demonstrate pronunciation accuracy.
 
 Prior CI runs 46347485867 and 46347559331 reported failure with no jobs returned; root cause not established. Do not treat this revision as certified or merge solely on local checks.
+
+## RC3 native integration and open release blockers
+See [Native acceptance RC3](NATIVE_ACCEPTANCE.md). This supersedes the RC2 native integration setup; earlier evidence applies only to earlier commits.

@@ -2,65 +2,115 @@ name: Bila Signal IR gates
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/bila-signal-stable-gate']
+    branches: [main, 'feat/sea-g2p-native-rc3']
   pull_request:
     branches: [main]
 permissions:
   contents: read
 jobs:
-  contract:
+  native:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        node: [20, 22]
+        include:
+          - {os: ubuntu-24.04, node: 22, exe: b27}
+          - {os: windows-2022, node: 22, exe: b27.exe}
+          - {os: macos-15, node: 22, exe: b27}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
       - run: node --test s2s/core.test.mjs s2s/stable.test.mjs
-  schema:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - run: python -m pip install jsonschema==4.23.0
-      - run: python s2s/schema_gate.py
-  integration:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - run: python -m pip install --only-binary=:all: sea-g2p==0.10.0
-      - uses: actions/checkout@v4
+      - run: python s2s/native_gate_test.py
+      - run: python s2s/release_gate_test.py
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xulytiengviet/bila-g2p
           ref: 1de2886ca46782ec6a5c9f29d0a2a4a6ed5479e6
           path: upstream-upi
-      - uses: actions/checkout@v4
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xulytiengviet/B27
           ref: f2aa2474dfdd962ccc8841c488ec2a643bc20398
           path: upstream-b27
-      - run: cargo generate-lockfile --manifest-path upstream-b27/native-rust/Cargo.toml
-      - run: cargo build --locked --release --manifest-path upstream-b27/native-rust/Cargo.toml
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: pnnbao97/sea-g2p
+          ref: b98ca19a1365662d70b06bf4e85dd97256629f65
+          path: upstream-sea
+          persist-credentials: false
+      - name: Verify immutable manifests and locks
+        run: python s2s/lock_gate.py upstream-sea upstream-b27 upstream-upi
+      - name: Native B27 locked offline build
+        run: |
+          mkdir -p evidence
+          rustup toolchain install 1.85.1 --profile minimal
+          cargo +1.85.1 fetch --locked --manifest-path upstream-b27/native-rust/Cargo.toml
+          cp upstream-b27/native-rust/Cargo.lock evidence/B27.Cargo.lock
+          cargo +1.85.1 test --frozen --manifest-path upstream-b27/native-rust/Cargo.toml
+          cargo +1.85.1 build --frozen --release --manifest-path upstream-b27/native-rust/Cargo.toml
+          cargo +1.85.1 metadata --frozen --format-version 1 --manifest-path upstream-b27/native-rust/Cargo.toml > evidence/b27-metadata.json
+      - name: Rebuild SEA-G2P with RustSec fixes
+        run: |
+          cargo +1.85.1 fetch --locked --manifest-path upstream-sea/Cargo.toml
+          cp upstream-sea/Cargo.lock evidence/SEA.Cargo.lock
+          cargo +1.85.1 build --frozen --release --manifest-path upstream-sea/Cargo.toml --no-default-features --features capi
+          cargo +1.85.1 metadata --frozen --format-version 1 --manifest-path upstream-sea/Cargo.toml --no-default-features --features capi > evidence/sea-metadata.json
+          python s2s/prepare_patched_sea.py upstream-sea sea-assets
+          cp sea-assets/build.json evidence/SEA-build.json
+      - name: Real SEA-G2P patched native smoke
+        env:
+          SEA_LOCAL_BUILD: '1'
+        run: |
+          python s2s/sea_native.py version sea-assets
+          python -c "import sys; sys.stdout.buffer.write('Tôi yêu tiếng Việt'.encode('utf-8'))" | python s2s/sea_native.py phonemize sea-assets
       - run: node s2s/integration.mjs
         env:
+          SEA_LOCAL_BUILD: '1'
+          SEA_ASSETS: sea-assets
           UPI_DIR: upstream-upi
-          B27_EXE: upstream-b27/native-rust/target/release/b27
+          B27_EXE: upstream-b27/native-rust/target/release/${{ matrix.exe }}
+          INTEGRATION_REPORT: evidence/integration.json
+      - name: Orthographic tone regression report
+        env:
+          SEA_LOCAL_BUILD: '1'
+        run: python s2s/tone_eval.py sea-assets evidence/tone.json
+      - run: python s2s/supply_audit.py evidence/b27-metadata.json evidence/sea-metadata.json evidence/B27.Cargo.lock evidence
+      - name: Inventory native artifact hashes
+        run: python s2s/native_inventory.py upstream-b27/native-rust/target/release/${{ matrix.exe }} sea-assets evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-${{ matrix.os }}
+          path: evidence/
+          if-no-files-found: warn
+  schema:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install jsonschema==4.23.0
+      - run: python s2s/schema_gate.py
   gate:
     if: always()
-    needs: [contract, schema, integration]
-    runs-on: ubuntu-latest
+    needs: [native, schema]
+    runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.contract.result }}" = success && test "${{ needs.schema.result }}" = success && test "${{ needs.integration.result }}" = success
+      - run: test "${{ needs.native.result }}" = success && test "${{ needs.schema.result }}" = success

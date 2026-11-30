@@ -1,0 +1,2 @@
+s2s/locks/*.lock text eol=lf
+s2s/locks/*.toml text eol=lf
