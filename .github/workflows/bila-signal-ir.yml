@@ -1,7 +1,8 @@
 name: Bila Signal IR gates
 on:
+  workflow_dispatch:
   push:
-    branches: [main, 'feat/bila-signal-ir-v1']
+    branches: [main, 'fix/bila-signal-stable-gate']
   pull_request:
     branches: [main]
 permissions:
@@ -19,7 +20,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node --test s2s/core.test.mjs
+      - run: node --test s2s/core.test.mjs s2s/stable.test.mjs
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install jsonschema==4.23.0
+      - run: python s2s/schema_gate.py
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -42,6 +52,7 @@ jobs:
           repository: xulytiengviet/B27
           ref: f2aa2474dfdd962ccc8841c488ec2a643bc20398
           path: upstream-b27
+      - run: cargo generate-lockfile --manifest-path upstream-b27/native-rust/Cargo.toml
       - run: cargo build --locked --release --manifest-path upstream-b27/native-rust/Cargo.toml
       - run: node s2s/integration.mjs
         env:
@@ -49,7 +60,7 @@ jobs:
           B27_EXE: upstream-b27/native-rust/target/release/b27
   gate:
     if: always()
-    needs: [contract, integration]
+    needs: [contract, schema, integration]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.contract.result }}" = success && test "${{ needs.integration.result }}" = success
+      - run: test "${{ needs.contract.result }}" = success && test "${{ needs.schema.result }}" = success && test "${{ needs.integration.result }}" = success
