@@ -60,11 +60,7 @@ jobs:
         run: |
           mkdir -p evidence
           rustup toolchain install 1.85.1 --profile minimal
-          if test -f s2s/locks/B27.Cargo.lock; then
-            cp s2s/locks/B27.Cargo.lock upstream-b27/native-rust/Cargo.lock
-          else
-            cargo +1.85.1 generate-lockfile --manifest-path upstream-b27/native-rust/Cargo.toml
-          fi
+          cp s2s/locks/B27.Cargo.lock upstream-b27/native-rust/Cargo.lock
           cp upstream-b27/native-rust/Cargo.lock evidence/B27.Cargo.lock
           cp upstream-sea/Cargo.lock evidence/SEA.Cargo.lock
           cargo +1.85.1 test --locked --manifest-path upstream-b27/native-rust/Cargo.toml

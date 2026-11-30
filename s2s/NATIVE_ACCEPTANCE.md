@@ -18,3 +18,6 @@ No independent corpus was supplied. The evaluator accepts externally annotated J
 
 ## Release condition
 Native integration + schema CI is an engineering gate only. Require actual successful runs on all three platforms, reviewed dependency lock, full SBOM/security report, license review and independent linguistic sign-off before tagging Stable. Reference modem remains aligned synthetic PCM only; physical channel acceptance is separate. No external certification claimed.
+
+## Evidence update
+See [RC3 verified evidence](RC3_EVIDENCE.md). B27 now uses the exact committed CI-generated lock, with no regeneration fallback. Review and license gates remain.
