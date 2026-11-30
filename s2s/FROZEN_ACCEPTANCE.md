@@ -14,3 +14,5 @@ tone_eval.py uses spelling-derived six-tone labels; engine-specific tone notatio
 
 ## SBOM/security
 Prior CI produced 55 source inventory components and 52 OSV queries, zero findings for patched graph at scan time. This is not proof of zero vulnerabilities or full independent security audit. Require reviewed licenses, build artifact hashes, binary inspection, threat review, and human sign-off. No Stable label until all evidence is reviewed. The original upstream release binary remains a research comparator, not cleared for deployment.
+
+Native artifact identity report links hashes of B27 executable, SEA library and dictionary to the source CycloneDX SBOM. This supplements but does not replace binary component discovery, license and independent audit. Test-only synthetic reference records exercise the evaluator and cannot be used as release corpus.

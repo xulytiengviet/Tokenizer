@@ -33,6 +33,7 @@ jobs:
           python-version: '3.12'
       - run: node --test s2s/core.test.mjs s2s/stable.test.mjs
       - run: python s2s/native_gate_test.py
+      - run: python s2s/release_gate_test.py
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: xulytiengviet/bila-g2p
@@ -88,6 +89,8 @@ jobs:
           SEA_LOCAL_BUILD: '1'
         run: python s2s/tone_eval.py sea-assets evidence/tone.json
       - run: python s2s/supply_audit.py evidence/b27-metadata.json evidence/sea-metadata.json evidence/B27.Cargo.lock evidence
+      - name: Inventory native artifact hashes
+        run: python s2s/native_inventory.py upstream-b27/native-rust/target/release/${{ matrix.exe }} sea-assets evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
